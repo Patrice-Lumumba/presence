@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminUserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
@@ -19,3 +20,11 @@ Route::post('/register', [AuthController::class, 'register']);
     Route::apiResource('courses', App\Http\Controllers\Api\CourseController::class);
     Route::apiResource('logs', App\Http\Controllers\Api\LogController::class);
     Route::get('/attestations/{userId}', [App\Http\Controllers\Api\AttestationController::class, 'generatePDF']);
+
+    Route::post('/presence/verify-code', [\App\Http\Controllers\Api\AttendanceController::class, 'verifyCode']);
+    Route::post('/presence/check-in',   [\App\Http\Controllers\Api\AttendanceController::class, 'checkIn']);
+    Route::post('/presence/check-out',  [\App\Http\Controllers\Api\AttendanceController::class, 'checkOut']);
+
+    Route::post('admin/users', [AdminUserController::class, 'store']);
+    Route::post('/admin/attendance/{id}/force-close', [\App\Http\Controllers\Api\AdminAttendanceController::class, 'forceClose']);
+    Route::get('/admin/attendance/{student}/{course}', [\App\Http\Controllers\Api\AttestationController::class, 'generate']);

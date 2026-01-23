@@ -16,9 +16,12 @@ return new class extends Migration
             $table->string('nom');
             $table->string('prenom');
             $table->string('email')->unique();
-            $table->string('password');
+            $table->string('phone')->unique()->nullable();
+            $table->string('password')->nullable();
             $table->string('photo_reference')->nullable();
-            $table->enum('role', ['user','etudiant', 'enseignant', 'benevole', 'admin'])->default('user');
+            $table->enum('role', ['user','student', 'teacher', 'volunteer', 'admin'])->default('user');
+            $table->boolean('is_active')->default(true);
+            $table->string('presence_code')->unique()->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('api_token', 80)->unique()->nullable();
             $table->rememberToken();

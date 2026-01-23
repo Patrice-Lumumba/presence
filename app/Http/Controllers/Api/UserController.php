@@ -36,10 +36,11 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $validated = $request -> validate([
-            'name' => 'required|string|max:255',
+            'nom' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => '',
-            'role' => 'in:user,etudiant,enseignant,benevole,admin',
+            //'role' => 'in:user,etudiant,enseignant,benevole,admin',
+            'role' => 'in:user,student,teacher,volunteer,admin',
             'photo_reference' => 'nullable|image'
         ]);
         $user = User::create($validated);

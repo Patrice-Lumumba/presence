@@ -17,7 +17,7 @@ class AuthController extends Controller
             'prenom' => 'required|string',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
-            'role' => 'required|in:etudiant,enseignant,benevole,admin',
+            'role' => 'in:user,student,teacher,volunteer,admin',
             'photo_reference' => 'nullable|image'
         ]);
 
@@ -27,11 +27,18 @@ class AuthController extends Controller
 
         $data['password'] = Hash::make($data['password']);
         $user = User::create($data);
-        $token = $user->generateApiToken();
+        $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
-            'user' => $user->only(['id','nom','prenom','email','role'])
+            'user' => $user->only([
+                'token' => $token,
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'role' => $user->role
+                ]
+            ])
         ], 201);
     }
 
@@ -48,11 +55,15 @@ class AuthController extends Controller
             return response()->json(['message' => 'Identifiants invalides'], 401);
         }
 
-        $token = $user->generateApiToken();
+        $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
-            'user' => $user->only(['id','nom','prenom','email','role'])
+            'user' => [
+                'id' => $user->id,
+                'nom' => $user->nom,
+                'role' => $user->role
+            ]
         ]);
     }
 

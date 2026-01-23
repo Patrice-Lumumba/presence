@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Events\PresenceRegistered;
+use App\Models\Attendance;
 use App\Models\Course;
 use App\Models\Log;
 use App\Models\Presence;
@@ -10,6 +11,8 @@ use App\Models\User;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 
 class PresenceController extends Controller
 {
@@ -18,9 +21,116 @@ class PresenceController extends Controller
      */
     public function index()
     {
-        $presences = Presence::with('user', 'course')->get();
+        $presences = Attendance::with('user', 'course')->get();
         return response()->json($presences);
 
+    }
+
+    public function verifyCode(Request $request)
+    {
+        $request->validate([
+            'code' => 'required|string|max:255',
+        ]);
+
+        $student = User::where('role', 'student')->get()
+            ->first(function ($user) use ($request) {
+                return Hash::check($request->code, $user->presence_code);
+            });
+
+        if (!$student) {
+            return response()->json(['message' => 'Code invalide'], 404);
+        }
+        else
+        {
+            Log::create([
+                'user_id' => $student->id,
+                'action' => 'Code de présence vérifié',
+                'description' => 'Le code de présence a été vérifié avec succès pour l\'utilisateur ID='.$student->id
+            ]);
+        }
+
+        // Cours actif
+
+        $course = Course::where('start_time', '<=', now())
+            ->where('end_time', '>=', now())
+            ->whereHas('enrollments', function($q) use($student){
+                $q->where('student_id', $student->id);
+            })
+            ->first();
+
+        if(!$course){
+            return response()->json(['message' => 'Aucun cours actif trouvé'], 404);
+        }
+
+        return response()->json([
+            'student' => [
+                'id' => $student->id,
+                'nom' => $student->nom,
+                'prenom' => $student->prenom,
+                'photo_reference' => $student->photo_reference,
+            ],
+        ]);
+    }
+
+    public function checkIn(Request $request)
+    {
+        $request->validate([
+            'student_id' => 'required|exists:users,id',
+            'course_id'  => 'required|exists:courses,id',
+            'device_id'  => 'nullable|string'
+        ]);
+
+        // Empêcher double pointage
+        $exists = Attendance::where('student_id', $request->student_id)
+            ->where('course_id', $request->course_id)
+            ->where('status', 'in_progress')
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'message' => 'Présence déjà en cours'
+            ], 409);
+        }
+
+        $attendance = Attendance::create([
+            'student_id' => $request->student_id,
+            'course_id'  => $request->course_id,
+            'check_in_at'=> now(),
+            'device_id'  => $request->device_id
+        ]);
+
+        return response()->json([
+            'message' => 'Présence démarrée',
+            'attendance_id' => $attendance->id
+        ]);
+    }
+
+    public function checkOut(Request $request)
+    {
+        $request->validate([
+            'attendance_id' => 'required|exists:attendances,id'
+        ]);
+
+        $attendance = Attendance::findOrFail($request->attendance_id);
+
+        if ($attendance->status !== 'in_progress') {
+            return response()->json([
+                'message' => 'Présence déjà clôturée'
+            ], 409);
+        }
+
+        $attendance->check_out_at = now();
+        $attendance->duration_minutes =
+            Carbon::parse($attendance->check_in_at)
+                ->diffInMinutes($attendance->check_out_at);
+
+        $attendance->status = 'completed';
+        $attendance->save();
+
+        return response()->json([
+            'message' => 'Présence validée',
+            'duration_minutes' => $attendance->duration_minutes
+        ]);
     }
 
     /**
@@ -40,7 +150,7 @@ class PresenceController extends Controller
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'course_id' => 'required|exists:courses,id',
-            'image_capturee' => 'null|image|max:2048',
+            'image_capturee' => 'nullable|image|max:2048',
 
         ]);
 

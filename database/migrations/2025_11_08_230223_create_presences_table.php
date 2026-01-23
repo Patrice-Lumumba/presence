@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('presences', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+
             $table->foreignId('course_id')->constrained('courses')->onDelete('cascade');
             $table->date('date_presence');
             $table->time('heure_presence');

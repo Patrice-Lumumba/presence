@@ -14,8 +14,11 @@ return new class extends Migration
         Schema::create('courses', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('code_cours');
-            $table->foreignId('enseignant_id')->constrained('users')->onDelete('cascade');
+            $table->string('description');
+            $table->string('code_cours')->nullable();
+            $table->foreignId('teacher_id')->constrained('users')->onDelete('cascade');
+            $table->dateTime('start_time');
+            $table->dateTime('end_time');
 
             $table->timestamps();
         });

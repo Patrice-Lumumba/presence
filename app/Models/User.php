@@ -55,6 +55,10 @@ class User extends Authenticatable
         return $token;
     }
 
+    public function attendances(){
+        return $this->hasMany(Presence::class, 'student_id');
+    }
+
     /**
      * Get the attributes that should be cast.
      *

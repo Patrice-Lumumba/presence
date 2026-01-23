@@ -14,8 +14,11 @@ class Presence extends Model
 
     protected $fillable= [
         'user_id',
+        'student_id',
         'course_id',
         'date_presence',
+        'check_in_at',
+        'check_out_at',
         'heure_presence',
         'statut',
         'image_capturee'
