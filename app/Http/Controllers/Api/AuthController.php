@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -18,7 +17,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users',
             'password' => 'required|min:6',
             'role' => 'in:user,student,teacher,volunteer,admin',
-            'photo_reference' => 'nullable|image'
+            'photo_reference' => 'nullable|image',
         ]);
 
         if ($request->hasFile('photo_reference')) {
@@ -36,9 +35,9 @@ class AuthController extends Controller
                 'user' => [
                     'id' => $user->id,
                     'name' => $user->name,
-                    'role' => $user->role
-                ]
-            ])
+                    'role' => $user->role,
+                ],
+            ]),
         ], 201);
     }
 
@@ -46,7 +45,7 @@ class AuthController extends Controller
     {
         $credentials = $request->validate([
             'email' => 'required|email',
-            'password' => 'required'
+            'password' => 'required',
         ]);
 
         $user = User::where('email', $credentials['email'])->first();
@@ -55,26 +54,28 @@ class AuthController extends Controller
             return response()->json(['message' => 'Identifiants invalides'], 401);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = $user->createToken('api_token')->plainTextToken;
 
         return response()->json([
             'token' => $token,
             'user' => [
                 'id' => $user->id,
                 'nom' => $user->nom,
-                'role' => $user->role
-            ]
+                'role' => $user->role,
+            ],
         ]);
     }
 
     public function me(Request $request)
     {
+
         return response()->json($request->user());
     }
 
     public function logout(Request $request)
     {
         $request->user()->tokens()->delete();
+
         return response()->json(['message' => 'Déconnexion réussie.']);
     }
 }

@@ -6,14 +6,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use App\Models\Course;
-use App\Models\Presence;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -26,14 +24,16 @@ class User extends Authenticatable
         'email',
         'password',
         'photo_reference',
-        'role'
+        'role',
     ];
 
-    public function courses(){
+    public function courses()
+    {
         return $this->belongsToMany(Course::class);
     }
 
-    public function presences(){
+    public function presences()
+    {
         return $this->hasMany(Presence::class);
     }
 
@@ -45,17 +45,20 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'api_token'
+        // 'api_token'
     ];
 
-    public function generateApiToken(): string{
+    public function generateApiToken(): string
+    {
         $token = hash('sha256', Str::random(60));
         $this->api_token = $token;
         $this->save();
+
         return $token;
     }
 
-    public function attendances(){
+    public function attendances()
+    {
         return $this->hasMany(Presence::class, 'student_id');
     }
 

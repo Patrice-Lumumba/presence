@@ -23,6 +23,19 @@ class AttendanceController extends Controller
         return response()->json($presences);
     }
 
+    public function generate(Request $request){
+        $plainCode = "Patrice";
+
+        $presence = Presence::create([
+            'user_id' => $request->user_id,
+            'course_id' => $request->course_id,
+            'presence_code' => Hash::make($plainCode),
+        ]);
+
+        return response()->json([
+            'code' => $plainCode
+        ]);
+    }
     public function verifyCode(Request $request)
     {
         $request->validate([
@@ -129,6 +142,44 @@ class AttendanceController extends Controller
             'message' => 'Présence validée',
             'duration_minutes' => $attendance->duration_minutes
         ]);
+    }
+
+    public function validateCode(Request $request)
+    {
+        $request->validate([
+            'code' => 'required',
+            'course_id' => 'required'
+        ]);
+
+        $presence = Presence::where('course_id', $request->course_id)
+            ->whereNull('started_at')
+            ->latest()
+            ->first();
+
+        if (!$presence || !Hash::check($request->code, $presence->presence_code)) {
+            return response()->json(['message' => 'Code invalide'], 403);
+        }
+
+        $presence->update([
+            'user_id' => $request->user()->id,
+            'started_at' => now()
+        ]);
+
+        return response()->json(['message' => 'Présence démarrée']);
+    }
+
+    public function end(Request $request)
+    {
+        $presence = Presence::where('user_id', $request->user()->id)
+            ->whereNull('ended_at')
+            ->latest()
+            ->first();
+
+        $presence->update([
+            'ended_at' => now()
+        ]);
+
+        return response()->json(['message' => 'Présence terminée']);
     }
 
     public function store(Request $request)
